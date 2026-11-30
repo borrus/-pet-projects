@@ -11,23 +11,31 @@ namespace MonopolyGame
             TotalMoney = 100000;
         }
 
-        public void CollectTax(int amount)
+        // Single entry point for money coming into the bank (point 2).
+        public void Deposit(int amount, string reason)
         {
+            if (amount <= 0) return;
             TotalMoney += amount;
-            Console.WriteLine($"Банк получил {amount}$ в виде налогов.");
+            Console.WriteLine($"Bank received ${amount} ({reason}).");
         }
 
+        public void CollectTax(int amount)
+        {
+            Deposit(amount, "taxes");
+        }
+
+        // Pays a fixed amount from the bank's balance (point 2).
         public void PaySalary(Player player, int amount)
         {
             if (TotalMoney >= amount)
             {
                 TotalMoney -= amount;
                 player.Receive(amount);
-                Console.WriteLine($"Банк выплатил {player.Name} {amount}$.");
+                Console.WriteLine($"Bank paid {player.Name} ${amount}.");
             }
             else
             {
-                Console.WriteLine("В банке недостаточно средств для выплаты зарплаты.");
+                Console.WriteLine("Bank has insufficient funds to pay.");
             }
         }
     }
