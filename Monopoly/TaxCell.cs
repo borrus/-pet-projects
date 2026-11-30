@@ -13,13 +13,22 @@ namespace MonopolyGame
 
         public override void OnLand(Player player, Bank bank)
         {
-            Console.WriteLine($"{player.Name} попал в лапы налоговой инспекции ({this.Name})!");
-            Console.WriteLine($"Инспектор строго смотрит на вас и требует {this.TaxAmount}$. Сопротивление бесполезно.");
+            Console.WriteLine($"{player.Name} caught by the tax inspector ({this.Name})!");
+            Console.WriteLine($"The inspector demands ${this.TaxAmount}. Resistance is futile.");
 
-            player.Pay(this.TaxAmount);
-            bank.CollectTax(this.TaxAmount);
+            // Point 2: pay only what is actually available, bank receives just that.
+            int paid = player.PayUpTo(this.TaxAmount);
+            bank.CollectTax(paid);
 
-            Console.WriteLine($"Государство благодарит {player.Name} за вклад в развитие инфраструктуры. До свидания!");
+            // Point 2: underpayment triggers bankruptcy.
+            if (paid < this.TaxAmount)
+            {
+                player.GoBankrupt();
+            }
+            else
+            {
+                Console.WriteLine($"The state thanks {player.Name} for contributing to infrastructure.");
+            }
         }
     }
 }
