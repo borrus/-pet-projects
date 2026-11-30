@@ -8,10 +8,11 @@ namespace MonopolyGame
 
         public override void OnLand(Player player, Bank bank)
         {
-            Console.WriteLine($"{player.Name} попал(а) за решетку ({this.Name})!");
-            Console.WriteLine("Полиция задержала вас за подозрительно крупные сделки с недвижимостью. Придется пропустить один ход.");
+            Console.WriteLine($"{player.Name} thrown in jail ({this.Name})!");
+            Console.WriteLine("Police detained you over suspicious property deals. You skip one turn.");
 
-            player.IsInJail = true;
+            // Point 4: both jail and traffic jam use SkipNextTurn.
+            player.SkipNextTurn = true;
         }
     }
 }
