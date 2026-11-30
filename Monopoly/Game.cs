@@ -14,27 +14,48 @@ namespace MonopolyGame
         {
             players = new List<Player>();
 
-            Console.WriteLine("=== Добро пожаловать в Монополию! ===");
-            Console.Write("Сколько магнатов будет играть сегодня? Введите число: ");
+            Console.WriteLine("=== Welcome to Monopoly! ===");
+            Console.Write("How many tycoons are playing today? Enter a number: ");
 
-            int playerCount;
-            while (!int.TryParse(Console.ReadLine(), out playerCount) || playerCount < 2)
+            while (true)
             {
-                Console.Write("Нужно хотя бы два игрока! Попробуйте еще раз: ");
-            }
+                // Point 5: null means the input stream ended — exit instead of looping forever.
+                string countInput = Console.ReadLine();
+                if (countInput == null)
+                {
+                    Console.WriteLine("\nInput stream ended. Exiting game.");
+                    Environment.Exit(0);
+                }
 
-            for (int i = 1; i <= playerCount; i++)
-            {
-                Console.Write($"Введите имя игрока {i}: ");
-                string name = Console.ReadLine();
-                players.Add(new Player(name));
+                if (int.TryParse(countInput, out int pc) && pc >= 2)
+                {
+                    for (int i = 1; i <= pc; i++)
+                    {
+                        string name;
+                        do
+                        {
+                            Console.Write($"Enter player {i} name: ");
+                            name = Console.ReadLine();
+                            if (name == null)
+                            {
+                                Console.WriteLine("\nInput stream ended. Exiting game.");
+                                Environment.Exit(0);
+                            }
+                        } while (string.IsNullOrWhiteSpace(name)); // Point 5: retry on blank name.
+
+                        players.Add(new Player(name.Trim()));
+                    }
+                    break;
+                }
+
+                Console.Write("At least two players required! Try again: ");
             }
 
             board = new Board();
             bank = new Bank();
             dice = new Dice();
 
-            Console.WriteLine("\nИгра начинается! Да пребудет с вами удача.\n");
+            Console.WriteLine("\nGame starts! May luck be with you.\n");
         }
 
         public void Start()
@@ -48,52 +69,43 @@ namespace MonopolyGame
                     if (player.IsBankrupt)
                         continue;
 
-                    if (player.IsInJail)
+                    // Point 4: single skip flag covers both jail and traffic jam.
+                    if (player.SkipNextTurn)
                     {
-                        Console.WriteLine($"{player.Name} сидит в тюрьме и пропускает ход.");
-                        player.IsInJail = false;
+                        Console.WriteLine($"{player.Name} skips a turn.");
+                        player.SkipNextTurn = false;
                         continue;
                     }
 
-                    Console.WriteLine($"\n--- Ход игрока {player.Name} ---");
-                    Console.WriteLine($"Ваш баланс: {player.Balance}$");
-                    Console.WriteLine("Нажмите любую клавишу, чтобы бросить кубики...");
+                    Console.WriteLine($"\n--- {player.Name}'s turn ---");
+                    Console.WriteLine($"Balance: {player.Balance}$");
 
-
+                    // Point 5: removed the redundant "Properties == null" check — the constructor always creates the list.
                     int index = 1;
-
                     foreach (var prop in player.Properties)
                     {
-                        if (player.Properties == null) return;
-
-                        
-                        Console.WriteLine($" { index}) Name: {prop.Name}, Rent: {prop.Rent}\n");
+                        Console.WriteLine($" {index}) Name: {prop.Name}, Rent: {prop.Rent}\n");
                         ++index;
                     }
 
+                    Console.WriteLine("Press any key to roll the dice...");
                     Console.ReadKey();
 
                     int steps = dice.Roll();
-                    Console.WriteLine($"\n{player.Name} выбросил {steps}.");
+                    Console.WriteLine($"\n{player.Name} rolled {steps}.");
 
-                    player.Move(steps, board.Cells.Count);
-
-
+                    // Point 2: start salary is paid by the bank, not added directly to the player.
+                    bool passedStart = player.Move(steps, board.Cells.Count);
+                    if (passedStart && !player.IsBankrupt)
+                        bank.PaySalary(player, 200);
 
                     Cell currentCell = board.GetCell(player.Position);
-                    Console.WriteLine($"{player.Name} перемещается на клетку: {currentCell.Name}.");
+                    Console.WriteLine($"{player.Name} moves to: {currentCell.Name}.");
 
                     currentCell.OnLand(player, bank);
 
-                    if (player.Balance < 0)
-                    {
-                        player.IsBankrupt = true;
-                        Console.WriteLine($"\n💀 {player.Name} вляпался в долги и обанкротился! Банк забирает все имущество.");
-                    }
-
                     int activePlayers = 0;
                     Player lastPlayer = null;
-
                     foreach (var p in players)
                     {
                         if (!p.IsBankrupt)
@@ -105,8 +117,7 @@ namespace MonopolyGame
 
                     if (activePlayers == 1)
                     {
-                        Console.WriteLine($"\n🏆 Игра окончена! Победитель: {lastPlayer.Name}!");
-                        Console.WriteLine("Он скупил всю улицу и теперь диктует моду. Поздравляем!");
+                        Console.WriteLine($"\n🏆 Game over! Winner: {lastPlayer.Name}!");
                         gameOver = true;
                         break;
                     }
