@@ -45,7 +45,7 @@ namespace MonopolyGame
         // Deducts no more than the current balance and returns the amount actually paid.
         public int PayUpTo(int amount)
         {
-            int paid = Math.Min(amount, Math.Max(0, this.Balance));
+            int paid = Math.Min(Math.Max(0, amount), Math.Max(0, this.Balance));
             this.Balance -= paid;
             Console.WriteLine($"{this.Name} paid ${paid} out of ${amount}.");
             return paid;
@@ -53,6 +53,7 @@ namespace MonopolyGame
 
         public void Receive(int amount)
         {
+            if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
             this.Balance += amount;
             Console.WriteLine($"{this.Name} received ${amount}.");
         }
