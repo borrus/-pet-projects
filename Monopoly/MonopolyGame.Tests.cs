@@ -264,5 +264,45 @@ namespace MonopolyGame.Tests
             public bool Exited { get; private set; }
             protected override void ExitGame() => Exited = true;
         }
+
+        [Fact]
+public void ChanceCell_ThrownBackToStart_DoesNotPayTwice()
+{
+    var bank = new Bank(10000);
+    var board = new Board();
+    // Random, всегда возвращающий ThrownBackToStart:
+    var fixedRandom = new FixedRandom(0); // подставь свой стаб
+    var chance = new ChanceCell(7, board, fixedRandom);
+    var player = new Player("P1", 1000);
+    player.MoveTo(5);
+
+    chance.OnLand(player, bank);
+
+    Assert.Equal(0, player.Position);
+    Assert.Equal(1000, player.Balance); // без повторной выплаты
+}
+
+[Fact]
+public void JailCell_OnLand_DoesNotBreakGame()
+{
+    var bank = new Bank(10000);
+    var jail = new JailCell(10);
+    var player = new Player("P1", 1000);
+
+    var ex = Record.Exception(() => jail.OnLand(player, bank));
+    Assert.Null(ex);
+}
+
+[Fact]
+public void Player_PassingStart_ReceivesSalary()
+{
+    var bank = new Bank(10000);
+    var player = new Player("P1", 1000);
+
+    // имитируем проход через Старт
+    bank.PaySalary(player, 200);
+
+    Assert.Equal(1200, player.Balance);
+}
     }
 }
