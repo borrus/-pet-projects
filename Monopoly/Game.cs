@@ -10,6 +10,9 @@ namespace MonopolyGame
         private Bank bank;
         private Dice dice;
 
+        // Overridable so tests can intercept the exit without killing the test host.
+        protected virtual void ExitGame() => Environment.Exit(0);
+
         public void Initialize()
         {
             players = new List<Player>();
@@ -19,12 +22,12 @@ namespace MonopolyGame
 
             while (true)
             {
-                // Point 5: null means the input stream ended — exit instead of looping forever.
                 string countInput = Console.ReadLine();
                 if (countInput == null)
                 {
                     Console.WriteLine("\nInput stream ended. Exiting game.");
-                    Environment.Exit(0);
+                    ExitGame();
+                    return;
                 }
 
                 if (int.TryParse(countInput, out int pc) && pc >= 2)
@@ -39,9 +42,10 @@ namespace MonopolyGame
                             if (name == null)
                             {
                                 Console.WriteLine("\nInput stream ended. Exiting game.");
-                                Environment.Exit(0);
+                                ExitGame();
+                                return;
                             }
-                        } while (string.IsNullOrWhiteSpace(name)); // Point 5: retry on blank name.
+                        } while (string.IsNullOrWhiteSpace(name));
 
                         players.Add(new Player(name.Trim()));
                     }
@@ -69,7 +73,6 @@ namespace MonopolyGame
                     if (player.IsBankrupt)
                         continue;
 
-                    // Point 4: single skip flag covers both jail and traffic jam.
                     if (player.SkipNextTurn)
                     {
                         Console.WriteLine($"{player.Name} skips a turn.");
@@ -80,7 +83,6 @@ namespace MonopolyGame
                     Console.WriteLine($"\n--- {player.Name}'s turn ---");
                     Console.WriteLine($"Balance: {player.Balance}$");
 
-                    // Point 5: removed the redundant "Properties == null" check — the constructor always creates the list.
                     int index = 1;
                     foreach (var prop in player.Properties)
                     {
@@ -94,7 +96,6 @@ namespace MonopolyGame
                     int steps = dice.Roll();
                     Console.WriteLine($"\n{player.Name} rolled {steps}.");
 
-                    // Point 2: start salary is paid by the bank, not added directly to the player.
                     bool passedStart = player.Move(steps, board.Cells.Count);
                     if (passedStart && !player.IsBankrupt)
                         bank.PaySalary(player, 200);
