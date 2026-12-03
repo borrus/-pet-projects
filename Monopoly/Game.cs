@@ -97,7 +97,7 @@ namespace MonopolyGame
                     Console.WriteLine($"\n{player.Name} rolled {steps}.");
 
                     bool passedStart = player.Move(steps, board.Cells.Count);
-                    if (passedStart && !player.IsBankrupt)
+                    if (passedStart)
                         bank.PaySalary(player, 200);
 
                     Cell currentCell = board.GetCell(player.Position);
