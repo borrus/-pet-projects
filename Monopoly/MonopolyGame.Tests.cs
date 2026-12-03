@@ -10,10 +10,12 @@ namespace MonopolyGame.Tests
         private readonly TextReader _originalIn = Console.In;
         private readonly TextWriter _originalOut = Console.Out;
 
-        public ConsoleScope(string input = "")
+        public ConsoleScope() : this("") { }
+
+        public ConsoleScope(string input)
         {
             Console.SetOut(_out);
-            Console.SetIn(new StringReader(input));
+            Console.SetIn(input == null ? TextReader.Null : new StringReader(input));
         }
 
         public string Output => _out.ToString();
@@ -115,7 +117,7 @@ namespace MonopolyGame.Tests
             Assert.Equal(ownerBefore + 5, owner.Balance);
             Assert.Equal(0, debtor.Balance);
             Assert.True(debtor.IsBankrupt);
-            Assert.Null(cell.Owner);
+            Assert.Equal(owner, cell.Owner);
         }
 
         [Fact]
@@ -208,6 +210,33 @@ namespace MonopolyGame.Tests
 
             Assert.True(player.SkipNextTurn);
         }
+
+        [Fact]
+        public void Chance_TrafficJam_SetsSkipNextTurn()
+        {
+            using var _ = new ConsoleScope();
+            var player = new Player("P");
+            var cell = new ChanceCell("Chance", (min, max) => 4);
+
+            cell.OnLand(player, new Bank());
+
+            Assert.True(player.SkipNextTurn);
+        }
+
+        [Fact]
+        public void Chance_Fine_Underpayment_BankGetsActual_PlayerBankrupt()
+        {
+            using var _ = new ConsoleScope();
+            var bank = new Bank();
+            var player = new Player("P") { Balance = 5 };
+            int bankBefore = bank.TotalMoney;
+
+            var cell = new ChanceCell("Chance", (min, max) => 2); // fine case
+            cell.OnLand(player, bank);
+
+            Assert.Equal(bankBefore + 5, bank.TotalMoney);
+            Assert.True(player.IsBankrupt);
+        }
     }
 
     public class Point5_InputTests
@@ -219,6 +248,21 @@ namespace MonopolyGame.Tests
 
             var game = new Game();
             game.Initialize();
+        }
+
+        [Fact]
+        public void Initialize_NullPlayerCount_CallsExit()
+        {
+            using var _ = new ConsoleScope(null); // TextReader.Null
+            var game = new FakeGame();
+            game.Initialize();
+            Assert.True(game.Exited);
+        }
+
+        private sealed class FakeGame : Game
+        {
+            public bool Exited { get; private set; }
+            protected override void ExitGame() => Exited = true;
         }
     }
 }
