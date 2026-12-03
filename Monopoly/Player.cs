@@ -10,7 +10,7 @@ namespace MonopolyGame
         public int Position { get; set; }
         public List<PropertyCell> Properties { get; set; }
         public bool IsBankrupt { get; set; }
-        public bool SkipNextTurn { get; set; } // Replaces IsInJail (point 4)
+        public bool SkipNextTurn { get; set; }
 
         public Player(string name)
         {
@@ -22,7 +22,7 @@ namespace MonopolyGame
             SkipNextTurn = false;
         }
 
-        // Returns true if the player crossed or landed on Start (point 2: salary is paid by Bank).
+        // Returns true if the player crossed or landed on Start.
         public bool Move(int steps, int boardSize)
         {
             bool passedStart = this.Position + steps >= boardSize;
@@ -30,7 +30,6 @@ namespace MonopolyGame
             return passedStart;
         }
 
-        // Purchase goes through Bank.Deposit so the bank's ledger stays consistent (point 2).
         public bool BuyProperty(PropertyCell property, Bank bank)
         {
             if (property.Owner != null || property.Cost > this.Balance)
@@ -43,7 +42,7 @@ namespace MonopolyGame
             return true;
         }
 
-        // Deducts no more than the current balance and returns the amount actually paid (point 2).
+        // Deducts no more than the current balance and returns the amount actually paid.
         public int PayUpTo(int amount)
         {
             int paid = Math.Min(amount, Math.Max(0, this.Balance));
@@ -58,7 +57,7 @@ namespace MonopolyGame
             Console.WriteLine($"{this.Name} received ${amount}.");
         }
 
-        // Clears ownership of all properties and marks the player as bankrupt (point 1).
+        // Clears ownership of all properties and marks the player bankrupt.
         public void GoBankrupt()
         {
             if (this.IsBankrupt) return;
