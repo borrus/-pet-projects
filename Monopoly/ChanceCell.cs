@@ -4,26 +4,36 @@ namespace MonopolyGame
 {
     public class ChanceCell : Cell
     {
-        private static Random random = new Random();
+        private readonly Func<int, int, int> _nextRandom;
 
-        public ChanceCell(string name) : base(name) { }
+        // Optional randomNext lets tests pin the outcome; production uses Random.
+        public ChanceCell(string name, Func<int, int, int> randomNext = null) : base(name)
+        {
+            if (randomNext != null)
+            {
+                _nextRandom = randomNext;
+            }
+            else
+            {
+                var rnd = new Random();
+                _nextRandom = (min, max) => rnd.Next(min, max);
+            }
+        }
 
         public override void OnLand(Player player, Bank bank)
         {
             Console.WriteLine($"{player.Name} landed on Chance! Fate has a surprise...");
 
-            int eventType = random.Next(1, 5);
+            int eventType = _nextRandom(1, 5);
 
             switch (eventType)
             {
                 case 1:
                     Console.WriteLine("Incredible luck! You found a wallet with $200. Being rich feels good!");
-                    // Point 2: winnings come from the bank.
                     bank.PaySalary(player, 200);
                     break;
                 case 2:
                     Console.WriteLine("Cameras caught you crossing on red. Fine: $100!");
-                    // Point 2: fine follows the same rule as tax.
                     int paid = player.PayUpTo(100);
                     bank.CollectTax(paid);
                     if (paid < 100)
@@ -35,7 +45,6 @@ namespace MonopolyGame
                     bank.PaySalary(player, 200);
                     break;
                 case 4:
-                    // Point 4: traffic jam uses the shared skip flag, not IsInJail.
                     Console.WriteLine("You're stuck in traffic all day. Skip your next turn!");
                     player.SkipNextTurn = true;
                     break;
