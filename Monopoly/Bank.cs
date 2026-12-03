@@ -11,7 +11,6 @@ namespace MonopolyGame
             TotalMoney = 100000;
         }
 
-        // Single entry point for money coming into the bank (point 2).
         public void Deposit(int amount, string reason)
         {
             if (amount <= 0) return;
@@ -24,7 +23,6 @@ namespace MonopolyGame
             Deposit(amount, "taxes");
         }
 
-        // Pays a fixed amount from the bank's balance (point 2).
         public void PaySalary(Player player, int amount)
         {
             if (TotalMoney >= amount)
