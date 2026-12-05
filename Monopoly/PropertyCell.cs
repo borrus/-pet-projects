@@ -1,51 +1,64 @@
-namespace MonopolyGame;
+using System;
 
-public class PropertyCell : Cell
+namespace MonopolyGame
 {
-    public string Name { get; }
-    public int Cost { get; }
-    public int Rent { get; }
-    public Player? Owner { get; private set; }
-
-    public bool IsOwned => Owner != null;
-
-    public PropertyCell(int index, string name, int cost, int rent) : base(index)
+    public class PropertyCell : Cell
     {
-        Name = name;
-        Cost = cost;
-        Rent = rent;
-    }
+        public int Cost { get; set; }
+        public Player Owner { get; set; }
+        public int Rent { get; set; }
 
-    public override void OnLand(Player player, Bank bank)
-    {
-        if (IsOwned && Owner != player)
+        public PropertyCell(string name, int cost, int rent) : base(name)
         {
-            Console.WriteLine($"{player.Name} pays rent ${Rent} to {Owner!.Name}.");
-            player.PayUpTo(Rent, bank);
-            Owner.Receive(Rent, bank);
-            return;
+            Cost = cost;
+            Rent = rent;
+            Owner = null;
         }
 
-        if (IsOwned)
+        public override void OnLand(Player player, Bank bank)
         {
-            Console.WriteLine($"{player.Name} is on their own property {Name}.");
-            return;
-        }
+            if (this.Owner != null)
+            {
+                if (this.Owner != player)
+                {
+                    Console.WriteLine($"{player.Name} landed on someone else's property! Rent to {this.Owner.Name} for ({this.Name}) is ${this.Rent}.");
+                    int paid = player.PayUpTo(this.Rent);
+                    this.Owner.Receive(paid);
 
-        Console.Write($"Do you want to buy {Name} for ${Cost}? (y/n): ");
-        string? input = Console.ReadLine();
-        if (input == null)
-            return; //
+                    if (paid < this.Rent)
+                    {
+                        player.GoBankrupt();
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"{player.Name} landed on their own property ({this.Name}). Home sweet home!");
+                }
 
-        if (input.Trim().ToLowerInvariant() == "y")
-        {
-            if (player.BuyProperty(this, bank))
-                Console.WriteLine($"{player.Name} bought {Name} for ${Cost}.");
+                return;
+            }
+
+            Console.WriteLine($"Unowned property! {this.Name} has no owner yet.");
+            Console.WriteLine($"Property price: ${this.Cost} | Your balance: ${player.Balance}");
+            Console.WriteLine("Press '+' to buy, or Enter to skip:");
+
+            var answer = Console.ReadLine();
+
+            if (answer == "+")
+            {
+                if (player.BuyProperty(this, bank))
+                {
+                    Console.WriteLine($"{player.Name} now owns {this.Name}! Your empire grows.");
+                }
+                else
+                {
+                    Console.WriteLine("Not enough money to buy.");
+                }
+            }
             else
-                Console.WriteLine($"{player.Name} cannot afford {Name}.");
+            {
+                Console.WriteLine($"{player.Name} walked past.");
+            }
         }
     }
-
- 
-    internal void ReleaseOwnership() => Owner = null;
 }
