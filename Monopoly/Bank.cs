@@ -1,24 +1,40 @@
-namespace MonopolyGame;
+using System;
 
-public class Bank
+namespace MonopolyGame
 {
-    public int TotalMoney { get; private set; }
-
-    public Bank(int initialMoney)
+    public class Bank
     {
-        TotalMoney = initialMoney;
-    }
+        public int TotalMoney { get; set; }
 
-    public void Deposit(int amount)
-    {
-        if (amount <= 0) return;
-        TotalMoney += amount;
-    }
+        public Bank()
+        {
+            TotalMoney = 100000;
+        }
 
-    public void PaySalary(Player player, int amount)
-    {
-        if (amount <= 0) return;
-        TotalMoney -= amount;
-        player.Receive(amount, this);
+        public void Deposit(int amount, string reason)
+        {
+            if (amount <= 0) return;
+            TotalMoney += amount;
+            Console.WriteLine($"Bank received ${amount} ({reason}).");
+        }
+
+        public void CollectTax(int amount)
+        {
+            Deposit(amount, "taxes");
+        }
+
+        public void PaySalary(Player player, int amount)
+        {
+            if (TotalMoney >= amount)
+            {
+                TotalMoney -= amount;
+                player.Receive(amount);
+                Console.WriteLine($"Bank paid {player.Name} ${amount}.");
+            }
+            else
+            {
+                Console.WriteLine("Bank has insufficient funds to pay.");
+            }
+        }
     }
 }
