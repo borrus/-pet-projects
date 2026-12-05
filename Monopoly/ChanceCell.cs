@@ -1,54 +1,53 @@
-namespace MonopolyGame;
+using System;
 
-public enum ChanceEvent
+namespace MonopolyGame
 {
-    AdvanceToGo,
-    ThrownBackToStart,
-    PayTax,
-    ReceiveMoney
-}
-
-public class ChanceCell : Cell
-{
-    private readonly Random _random;
-    private readonly Board _board;
-
-    public ChanceCell(int index, Board board, Random? random = null) : base(index)
+    public class ChanceCell : Cell
     {
-        _board = board;
-        _random = random ?? new Random();
-    }
+        private readonly Func<int, int, int> _nextRandom;
 
-    public override void OnLand(Player player, Bank bank)
-    {
-        var events = Enum.GetValues<ChanceEvent>();
-        var ev = events[_random.Next(events.Length)];
-
-        Console.WriteLine($"{player.Name} drew Chance: {ev}");
-
-        switch (ev)
+        public ChanceCell(string name, Func<int, int, int> randomNext = null) : base(name)
         {
-            case ChanceEvent.AdvanceToGo:
-                player.MoveTo(0);
-                bank.PaySalary(player, 200);
-                _board.Cells[0].OnLand(player, bank); // консистентность
-                break;
+            if (randomNext != null)
+            {
+                _nextRandom = randomNext;
+            }
+            else
+            {
+                var rnd = new Random();
+                _nextRandom = (min, max) => rnd.Next(min, max);
+            }
+        }
 
-            case ChanceEvent.ThrownBackToStart:
-                player.MoveTo(0);
-                // Возврат на Старт — без повторной выплаты зарплаты.
-                // Если по твоим правилам платить надо — раскомментируй строку ниже.
-                // bank.PaySalary(player, 200);
-                _board.Cells[0].OnLand(player, bank);
-                break;
+        public override void OnLand(Player player, Bank bank)
+        {
+            Console.WriteLine($"{player.Name} landed on Chance! Fate has a surprise...");
 
-            case ChanceEvent.PayTax:
-                player.PayUpTo(100, bank);
-                break;
+            int eventType = _nextRandom(1, 5);
 
-            case ChanceEvent.ReceiveMoney:
-                player.Receive(50, bank);
-                break;
+            switch (eventType)
+            {
+                case 1:
+                    Console.WriteLine("Incredible luck! You found a wallet with $200. Being rich feels good!");
+                    bank.PaySalary(player, 200);
+                    break;
+                case 2:
+                    Console.WriteLine("Cameras caught you crossing on red. Fine: $100!");
+                    int paid = player.PayUpTo(100);
+                    bank.CollectTax(paid);
+                    if (paid < 100)
+                        player.GoBankrupt();
+                    break;
+                case 3:
+                    Console.WriteLine("You were thrown back to Start! Count it as a full lap.");
+                    player.Position = 0;
+                    bank.PaySalary(player, 200);
+                    break;
+                case 4:
+                    Console.WriteLine("You're stuck in traffic all day. Skip your next turn!");
+                    player.SkipNextTurn = true;
+                    break;
+            }
         }
     }
 }
