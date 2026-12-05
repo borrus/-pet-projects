@@ -10,7 +10,6 @@ namespace MonopolyGame
         private Bank bank;
         private Dice dice;
 
-        // Overridable so tests can intercept the exit without killing the test host.
         protected virtual void ExitGame() => Environment.Exit(0);
 
         public void Initialize()
