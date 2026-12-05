@@ -53,12 +53,11 @@ namespace MonopolyGame.Tests
         public void AfterOwnerBankruptcy_NextPlayerCanBuySameProperty()
         {
             using var _ = new ConsoleScope("+");
-
             var bank = new Bank();
             var owner = new Player("Owner");
             var buyer = new Player("Buyer");
-
             var cell = new PropertyCell("A", 100, 10);
+
             owner.BuyProperty(cell, bank);
             owner.GoBankrupt();
 
@@ -80,9 +79,7 @@ namespace MonopolyGame.Tests
         {
             using var _ = new ConsoleScope();
             var player = new Player("A") { Balance = 5 };
-
             int paid = player.PayUpTo(50);
-
             Assert.Equal(5, paid);
             Assert.Equal(0, player.Balance);
         }
@@ -92,9 +89,7 @@ namespace MonopolyGame.Tests
         {
             using var _ = new ConsoleScope();
             var player = new Player("A") { Balance = 50 };
-
             int paid = player.PayUpTo(50);
-
             Assert.Equal(50, paid);
             Assert.Equal(0, player.Balance);
             Assert.False(player.IsBankrupt);
@@ -107,8 +102,8 @@ namespace MonopolyGame.Tests
             var bank = new Bank();
             var owner = new Player("Owner");
             var debtor = new Player("Debtor") { Balance = 5 };
-
             var cell = new PropertyCell("A", 100, 50);
+
             owner.BuyProperty(cell, bank);
             int ownerBefore = owner.Balance;
 
@@ -127,10 +122,9 @@ namespace MonopolyGame.Tests
             var bank = new Bank();
             var owner = new Player("Owner");
             var debtor = new Player("Debtor") { Balance = 50 };
-
             var cell = new PropertyCell("A", 100, 50);
-            owner.BuyProperty(cell, bank);
 
+            owner.BuyProperty(cell, bank);
             cell.OnLand(debtor, bank);
 
             Assert.Equal(0, debtor.Balance);
@@ -175,7 +169,6 @@ namespace MonopolyGame.Tests
             var bank = new Bank();
             var player = new Player("P");
             int bankBefore = bank.TotalMoney;
-
             var cell = new PropertyCell("A", 100, 10);
 
             Assert.True(player.BuyProperty(cell, bank));
@@ -205,9 +198,7 @@ namespace MonopolyGame.Tests
         {
             using var _ = new ConsoleScope();
             var player = new Player("P");
-
             new JailCell("Jail").OnLand(player, new Bank());
-
             Assert.True(player.SkipNextTurn);
         }
 
@@ -217,9 +208,7 @@ namespace MonopolyGame.Tests
             using var _ = new ConsoleScope();
             var player = new Player("P");
             var cell = new ChanceCell("Chance", (min, max) => 4);
-
             cell.OnLand(player, new Bank());
-
             Assert.True(player.SkipNextTurn);
         }
 
@@ -230,8 +219,8 @@ namespace MonopolyGame.Tests
             var bank = new Bank();
             var player = new Player("P") { Balance = 5 };
             int bankBefore = bank.TotalMoney;
+            var cell = new ChanceCell("Chance", (min, max) => 2);
 
-            var cell = new ChanceCell("Chance", (min, max) => 2); // fine case
             cell.OnLand(player, bank);
 
             Assert.Equal(bankBefore + 5, bank.TotalMoney);
@@ -245,7 +234,6 @@ namespace MonopolyGame.Tests
         public void Initialize_BlankName_IsReprompted_ThenAcceptsRealNames()
         {
             using var _ = new ConsoleScope("2\n   \nAlice\nBob\n");
-
             var game = new Game();
             game.Initialize();
         }
@@ -253,7 +241,7 @@ namespace MonopolyGame.Tests
         [Fact]
         public void Initialize_NullPlayerCount_CallsExit()
         {
-            using var _ = new ConsoleScope(null); // TextReader.Null
+            using var _ = new ConsoleScope(null);
             var game = new FakeGame();
             game.Initialize();
             Assert.True(game.Exited);
@@ -264,45 +252,132 @@ namespace MonopolyGame.Tests
             public bool Exited { get; private set; }
             protected override void ExitGame() => Exited = true;
         }
+    }
+
+    public class AdditionalTests
+    {
+        [Fact]
+        public void Move_PassingStart_ReturnsTrue()
+        {
+            var player = new Player("P") { Position = 39 };
+            Assert.True(player.Move(2, 40));
+            Assert.Equal(1, player.Position);
+        }
 
         [Fact]
-public void ChanceCell_ThrownBackToStart_DoesNotPayTwice()
-{
-    var bank = new Bank(10000);
-    var board = new Board();
-    // Random, всегда возвращающий ThrownBackToStart:
-    var fixedRandom = new FixedRandom(0); // подставь свой стаб
-    var chance = new ChanceCell(7, board, fixedRandom);
-    var player = new Player("P1", 1000);
-    player.MoveTo(5);
+        public void Move_NotPassingStart_ReturnsFalse()
+        {
+            var player = new Player("P") { Position = 5 };
+            Assert.False(player.Move(3, 40));
+            Assert.Equal(8, player.Position);
+        }
 
-    chance.OnLand(player, bank);
+        [Fact]
+        public void PaySalary_InsufficientFunds_NothingPaid()
+        {
+            using var _ = new ConsoleScope();
+            var bank = new Bank { TotalMoney = 100 };
+            var player = new Player("P");
+            int before = player.Balance;
 
-    Assert.Equal(0, player.Position);
-    Assert.Equal(1000, player.Balance); // без повторной выплаты
-}
+            bank.PaySalary(player, 200);
 
-[Fact]
-public void JailCell_OnLand_DoesNotBreakGame()
-{
-    var bank = new Bank(10000);
-    var jail = new JailCell(10);
-    var player = new Player("P1", 1000);
+            Assert.Equal(100, bank.TotalMoney);
+            Assert.Equal(before, player.Balance);
+        }
 
-    var ex = Record.Exception(() => jail.OnLand(player, bank));
-    Assert.Null(ex);
-}
+        [Fact]
+        public void Rent_OwnProperty_NoTransaction()
+        {
+            using var _ = new ConsoleScope();
+            var bank = new Bank();
+            var player = new Player("P");
+            var cell = new PropertyCell("A", 100, 50);
+            player.BuyProperty(cell, bank);
+            int balanceBefore = player.Balance;
+            int bankBefore = bank.TotalMoney;
 
-[Fact]
-public void Player_PassingStart_ReceivesSalary()
-{
-    var bank = new Bank(10000);
-    var player = new Player("P1", 1000);
+            cell.OnLand(player, bank);
 
-    // имитируем проход через Старт
-    bank.PaySalary(player, 200);
+            Assert.Equal(balanceBefore, player.Balance);
+            Assert.Equal(bankBefore, bank.TotalMoney);
+        }
 
-    Assert.Equal(1200, player.Balance);
-}
+        [Fact]
+        public void BuyProperty_InsufficientFunds_ReturnsFalse()
+        {
+            using var _ = new ConsoleScope();
+            var bank = new Bank();
+            var player = new Player("P") { Balance = 50 };
+            var cell = new PropertyCell("A", 100, 10);
+
+            Assert.False(player.BuyProperty(cell, bank));
+            Assert.Equal(50, player.Balance);
+            Assert.Null(cell.Owner);
+            Assert.Empty(player.Properties);
+        }
+
+        [Fact]
+        public void Chance_FoundWallet_BankPays200()
+        {
+            using var _ = new ConsoleScope();
+            var bank = new Bank();
+            var player = new Player("P");
+            int bankBefore = bank.TotalMoney;
+            int playerBefore = player.Balance;
+            var cell = new ChanceCell("Chance", (min, max) => 1);
+
+            cell.OnLand(player, bank);
+
+            Assert.Equal(bankBefore - 200, bank.TotalMoney);
+            Assert.Equal(playerBefore + 200, player.Balance);
+        }
+
+        [Fact]
+        public void Chance_ThrownToStart_PositionZero_AndBonus200()
+        {
+            using var _ = new ConsoleScope();
+            var bank = new Bank();
+            var player = new Player("P") { Position = 10 };
+            int bankBefore = bank.TotalMoney;
+            int playerBefore = player.Balance;
+            var cell = new ChanceCell("Chance", (min, max) => 3);
+
+            cell.OnLand(player, bank);
+
+            Assert.Equal(0, player.Position);
+            Assert.Equal(bankBefore - 200, bank.TotalMoney);
+            Assert.Equal(playerBefore + 200, player.Balance);
+        }
+
+        [Fact]
+        public void GoBankrupt_CalledTwice_NoException()
+        {
+            using var _ = new ConsoleScope();
+            var bank = new Bank();
+            var player = new Player("P");
+            player.BuyProperty(new PropertyCell("A", 100, 10), bank);
+
+            player.GoBankrupt();
+            player.GoBankrupt();
+
+            Assert.True(player.IsBankrupt);
+            Assert.Empty(player.Properties);
+        }
+
+        [Fact]
+        public void Property_PurchaseWithInsufficientFunds_StaysUnowned()
+        {
+            using var _ = new ConsoleScope("+");
+            var bank = new Bank();
+            var player = new Player("P") { Balance = 50 };
+            var cell = new PropertyCell("A", 100, 10);
+
+            cell.OnLand(player, bank);
+
+            Assert.Null(cell.Owner);
+            Assert.Equal(50, player.Balance);
+            Assert.Empty(player.Properties);
+        }
     }
 }
