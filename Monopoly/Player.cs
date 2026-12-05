@@ -1,56 +1,73 @@
-namespace MonopolyGame;
+using System;
+using System.Collections.Generic;
 
-public class Player
+namespace MonopolyGame
 {
-    public string Name { get; }
-    public int Balance { get; private set; }
-    public int Position { get; private set; }
-    public bool IsBankrupt { get; private set; }
-
-    public Player(string name, int startBalance)
+    public class Player
     {
-        Name = name;
-        Balance = startBalance;
-        Position = 0;
-        IsBankrupt = false;
-    }
+        public string Name { get; set; }
+        public int Balance { get; set; }
+        public int Position { get; set; }
+        public List<PropertyCell> Properties { get; set; }
+        public bool IsBankrupt { get; set; }
+        public bool SkipNextTurn { get; set; }
 
-    // Единая точка входа для списания денег
-    public void PayUpTo(int amount, Bank bank)
-    {
-        if (amount <= 0) return;
-
-        int paid = Math.Min(amount, Balance);
-        Balance -= paid;
-        bank.Deposit(paid);
-
-        if (Balance == 0)
+        public Player(string name)
         {
-            MarkBankrupt();
+            Name = name;
+            Balance = 1500;
+            Position = 0;
+            Properties = new List<PropertyCell>();
+            IsBankrupt = false;
+            SkipNextTurn = false;
+        }
+
+        public bool Move(int steps, int boardSize)
+        {
+            bool passedStart = this.Position + steps >= boardSize;
+            this.Position = (this.Position + steps) % boardSize;
+            return passedStart;
+        }
+
+        public bool BuyProperty(PropertyCell property, Bank bank)
+        {
+            if (property.Owner != null || property.Cost > this.Balance)
+                return false;
+
+            this.Properties.Add(property);
+            this.Balance -= property.Cost;
+            bank.Deposit(property.Cost, "property purchase");
+            property.Owner = this;
+            return true;
+        }
+
+        public int PayUpTo(int amount)
+        {
+            int paid = Math.Min(Math.Max(0, amount), Math.Max(0, this.Balance));
+            this.Balance -= paid;
+            Console.WriteLine($"{this.Name} paid ${paid} out of ${amount}.");
+            return paid;
+        }
+
+        public void Receive(int amount)
+        {
+            if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            this.Balance += amount;
+            Console.WriteLine($"{this.Name} received ${amount}.");
+        }
+
+        public void GoBankrupt()
+        {
+            if (this.IsBankrupt) return;
+            this.IsBankrupt = true;
+
+            foreach (var prop in this.Properties)
+            {
+                prop.Owner = null;
+            }
+            this.Properties.Clear();
+
+            Console.WriteLine($"\n💀 {this.Name} went bankrupt! All properties returned to the bank.");
         }
     }
-
-    // Единая точка входа для получения денег
-    public void Receive(int amount, Bank bank)
-    {
-        if (amount <= 0) return;
-        Balance += amount;
-        bank.Withdraw(amount); // если у банка такой метод есть; иначе — см. Bank.cs
-    }
-
-    // Покупка недвижимости — деньги идут через PayUpTo, а не через -=
-    public bool BuyProperty(PropertyCell property, Bank bank)
-    {
-        if (property.IsOwned || Balance < property.Cost)
-            return false;
-
-        PayUpTo(property.Cost, bank);
-        property.Owner = this;
-        return true;
-    }
-
-    // Внутренние методы для смены состояния — архитектура та же,
-    // просто теперь изменения идут через явные точки входа
-    internal void MoveTo(int position) => Position = position;
-    internal void MarkBankrupt() => IsBankrupt = true;
 }
