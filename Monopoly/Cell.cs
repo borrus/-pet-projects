@@ -1,11 +1,16 @@
-namespace MonopolyGame;
+using System;
 
-public class StartCell : Cell
+namespace MonopolyGame
 {
-    public StartCell(int index) : base(index) { }
-
-    public override void OnLand(Player player, Bank bank)
+    public abstract class Cell
     {
-        Console.WriteLine($"{player.Name} is on the Start cell.");
+        public string Name { get; set; }
+
+        public Cell(string name)
+        {
+            Name = name;
+        }
+
+        public abstract void OnLand(Player player, Bank bank);
     }
 }
