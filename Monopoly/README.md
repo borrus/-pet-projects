@@ -4,9 +4,11 @@ Console Monopoly game on C# / .NET. Two or more players move around the board, b
 
 ## Build and run
 
+Install the .NET 8 SDK and run these commands from the repository root. Use an interactive terminal to play.
+
 ```bash
 dotnet build Monopoly/MonopolyToDo.csproj
-dotnet test Monopoly.Tests/Monopoly.Tests.csproj
+dotnet test Monopoly.Tests/MonopolyGame.Tests.csproj
 dotnet run --project Monopoly/MonopolyToDo.csproj
 ```
 
@@ -15,7 +17,7 @@ dotnet run --project Monopoly/MonopolyToDo.csproj
 1. At startup enter the number of players (at least 2) and their names.
 2. On your turn press any key to roll two dice.
 3. Landing on a cell triggers its effect:
-   - **Start** — passing Start pays a $200 bonus from the bank.
+   - **Start** — crossing or landing exactly on Start pays one $200 bonus from the bank.
    - **Property** — buy it with `+` (if unowned and you can afford it), or pay rent if it belongs to someone else.
    - **Tax** — pay the tax amount.
    - **Chance** — random event: found wallet, fine, thrown back to Start, or traffic jam (skip next turn).
@@ -31,7 +33,7 @@ dotnet run --project Monopoly/MonopolyToDo.csproj
 
 ## Money flow rule
 
-The bank acts as a single ledger. Every transaction goes through it and is reflected in `Bank.TotalMoney`.
+`Bank.TotalMoney` tracks the money the bank receives and pays out.
 
 - **Taxes and fines** — the player pays what is actually available (`Player.PayUpTo`). The bank receives only that amount. If the paid amount is less than required — underpayment, and the player goes bankrupt.
 - **Property purchase** — the price moves from the player's wallet to the bank via `Bank.Deposit`.
